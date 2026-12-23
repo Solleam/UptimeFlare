@@ -191,23 +191,23 @@ function renderHtml(state) {
         const latency = last ? last.l + "ms" : "-";
         const pad = Math.max(0, 48 - items.length);
         const bars = Array(pad).fill('<span class="bar"></span>').concat(
-          items.map(x => `<span class="bar ${x.u ? "up" : "down"}" title="${new Date(x.t).toLocaleTimeString()} · ${x.l}ms (HTTP ${x.s})"></span>`)
+          items.map(x => '<span class="bar ' + (x.u ? 'up' : 'down') + '" title="' + new Date(x.t).toLocaleTimeString() + ' · ' + x.l + 'ms (HTTP ' + x.s + ')"></span>')
         ).join("");
         const title = lang === "zh" ? m.name : m.nameEn;
-        return `<div class="card">
-          <div class="row-top">
-            <div class="m-title">
-              <a href="${m.url}" target="_blank" rel="noopener noreferrer">${title}</a>
-              <span class="m-url">${new URL(m.url).host}</span>
-            </div>
-            <div class="m-meta">
-              <span>${latency}</span>
-              <span>${pct}</span>
-              <span class="badge ${isUp ? "up" : "down"}">${isUp ? I18N[lang].up : I18N[lang].down}</span>
-            </div>
-          </div>
-          <div class="bars">${bars}</div>
-        </div>`;
+        return '<div class="card">' +
+          '<div class="row-top">' +
+            '<div class="m-title">' +
+              '<a href="' + m.url + '" target="_blank" rel="noopener noreferrer">' + title + '</a>' +
+              '<span class="m-url">' + new URL(m.url).host + '</span>' +
+            '</div>' +
+            '<div class="m-meta">' +
+              '<span>' + latency + '</span>' +
+              '<span>' + pct + '</span>' +
+              '<span class="badge ' + (isUp ? 'up' : 'down') + '">' + (isUp ? I18N[lang].up : I18N[lang].down) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bars">' + bars + '</div>' +
+        '</div>';
       }).join("");
       $("list").innerHTML = html;
       $("banner").className = "banner " + (anyDown ? "degraded" : "all-up");
