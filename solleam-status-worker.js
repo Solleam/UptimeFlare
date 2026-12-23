@@ -9,14 +9,21 @@ const MONITORS = [
   { id: "draw", name: "Excalidraw 白板", nameEn: "Excalidraw", url: "https://draw.solleam.com/", group: "efficiency" },
   { id: "md", name: "Markdown 排版", nameEn: "Markdown Editor", url: "https://md.solleam.com/", group: "efficiency" },
   { id: "qr", name: "美化二维码", nameEn: "QR Studio", url: "https://qr.solleam.com/", group: "efficiency" },
+  { id: "shot", name: "代码截图美化", nameEn: "Shot Studio", url: "https://shot.solleam.com/", group: "efficiency" },
+  { id: "audio", name: "音频波形剪辑", nameEn: "AudioMass", url: "https://audio.solleam.com/", group: "efficiency" },
+  { id: "calc", name: "科学计算换算", nameEn: "Calc & Units", url: "https://calc.solleam.com/", group: "efficiency" },
   { id: "chef", name: "CyberChef", nameEn: "CyberChef", url: "https://chef.solleam.com/", group: "dev" },
   { id: "diff", name: "文本代码对比", nameEn: "Diff Checker", url: "https://diff.solleam.com/", group: "dev" },
+  { id: "json", name: "JSON 节点图", nameEn: "JSON Graph", url: "https://json.solleam.com/", group: "dev" },
+  { id: "term", name: "极客终端页", nameEn: "Web Terminal", url: "https://term.solleam.com/", group: "dev" },
   { id: "p", name: "占位图服务", nameEn: "Placeholder", url: "https://p.solleam.com/", group: "dev" },
   { id: "ip", name: "IP 自测", nameEn: "IP Check", url: "https://ip.solleam.com/", group: "dev" },
   { id: "note", name: "阅后即焚笔记", nameEn: "Burn Note", url: "https://note.solleam.com/", group: "collab" },
   { id: "focus", name: "专注白噪音", nameEn: "Focus Timer", url: "https://focus.solleam.com/", group: "focus" },
   { id: "type", name: "打字测速", nameEn: "Typing Test", url: "https://type.solleam.com/", group: "focus" },
   { id: "play", name: "极简小游戏", nameEn: "Mini Games", url: "https://play.solleam.com/", group: "focus" },
+  { id: "fluid", name: "WebGL 流体", nameEn: "WebGL Fluid", url: "https://fluid.solleam.com/", group: "focus" },
+  { id: "earth", name: "3D 交互地球", nameEn: "3D Globe", url: "https://earth.solleam.com/", group: "focus" },
 ];
 
 const KV_KEY = "solleam_status_v1";
