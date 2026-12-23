@@ -1,0 +1,16 @@
+{
+  "name": "solleam-status",
+  "main": "solleam-status-worker.js",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "status.solleam.com", "custom_domain": true }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "kv_namespaces": [
+    { "binding": "STATUS_KV", "id": "083f4de08010451298025fb481f346c0" }
+  ]
+}
