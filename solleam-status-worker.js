@@ -24,6 +24,16 @@ const MONITORS = [
   { id: "play", name: "极简小游戏", nameEn: "Mini Games", url: "https://play.solleam.com/", group: "focus" },
   { id: "fluid", name: "WebGL 流体", nameEn: "WebGL Fluid", url: "https://fluid.solleam.com/", group: "focus" },
   { id: "earth", name: "3D 交互地球", nameEn: "3D Globe", url: "https://earth.solleam.com/", group: "focus" },
+  { id: "radio", name: "雨夜 Lo-Fi 电台", nameEn: "Lo-Fi Radio", url: "https://radio.solleam.com/", group: "focus" },
+  { id: "garden", name: "数字花园画布", nameEn: "Digital Garden", url: "https://garden.solleam.com/", group: "focus" },
+  { id: "clock", name: "极简艺术时钟", nameEn: "Art Clock", url: "https://clock.solleam.com/", group: "focus" },
+  { id: "sand", name: "落沙物理沙盒", nameEn: "Falling Sand", url: "https://sand.solleam.com/", group: "focus" },
+  { id: "life", name: "康威生命游戏", nameEn: "Game of Life", url: "https://life.solleam.com/", group: "focus" },
+  { id: "maze", name: "算法迷宫寻路", nameEn: "Maze & A*", url: "https://maze.solleam.com/", group: "focus" },
+  { id: "palette", name: "配色渐变生成", nameEn: "Palette Lab", url: "https://palette.solleam.com/", group: "efficiency" },
+  { id: "favicon", name: "Favicon 生成器", nameEn: "Favicon Studio", url: "https://favicon.solleam.com/", group: "efficiency" },
+  { id: "bpm", name: "节拍与呼吸", nameEn: "BPM & Breath", url: "https://bpm.solleam.com/", group: "focus" },
+  { id: "egg404", name: "404 彩蛋跑酷", nameEn: "404 Arcade", url: "https://404.solleam.com/", group: "focus" },
 ];
 
 const KV_KEY = "solleam_status_v1";
