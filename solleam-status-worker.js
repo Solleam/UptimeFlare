@@ -134,6 +134,24 @@ function renderHtml(state) {
     .bar.down { background: var(--down); }
     footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
     footer a { color: var(--accent); text-decoration: none; }
+  
+    #lang-btn { font-weight: 600; }
+    @media (prefers-reduced-motion: no-preference) {
+      html[data-theme-transition] *,
+      html[data-theme-transition] *::before,
+      html[data-theme-transition] *::after {
+        view-transition-name: none !important;
+      }
+      html[data-theme-transition]::view-transition-old(root),
+      html[data-theme-transition]::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+      }
+      html[data-theme-transition="to-light"]::view-transition-old(root) { z-index: 1; }
+      html[data-theme-transition="to-light"]::view-transition-new(root) { z-index: 9999; }
+      html[data-theme-transition="to-dark"]::view-transition-old(root) { z-index: 9999; }
+      html[data-theme-transition="to-dark"]::view-transition-new(root) { z-index: 1; }
+    }
   </style>
 </head>
 <body>
@@ -209,7 +227,34 @@ function renderHtml(state) {
 
     const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").textContent = theme === "dark" ? "☀" : "☾"; };
     const applyLang = () => { $("lang-btn").textContent = lang === "zh" ? "EN" : "中"; render(); };
-    $("theme-btn").onclick = () => { theme = theme === "dark" ? "light" : "dark"; localStorage.setItem("solleam-theme", theme); applyTheme(); };
+    
+    let __vtId = 0, __vtAnim = null;
+    const __cancelVt = () => { if (__vtAnim) { __vtAnim.cancel(); __vtAnim = null; } };
+    const toggleThemeVT = (btn, goingLight, updateFn) => {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const startVT = document.startViewTransition;
+      if (reduced || typeof startVT !== "function") { __cancelVt(); updateFn(); return; }
+      const root = document.documentElement;
+      const id = ++__vtId;
+      __cancelVt();
+      const r = btn.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const endR = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.dataset.themeTransition = goingLight ? "to-light" : "to-dark";
+      const vt = startVT.call(document, updateFn);
+      vt.ready.then(() => {
+        if (id !== __vtId) return;
+        const cp = ["circle(0px at " + x + "px " + y + "px)", "circle(" + endR + "px at " + x + "px " + y + "px)"];
+        __vtAnim = root.animate(
+          { clipPath: goingLight ? cp : cp.slice().reverse() },
+          { duration: 460, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards", pseudoElement: goingLight ? "::view-transition-new(root)" : "::view-transition-old(root)" }
+        );
+      }).catch(() => {});
+      vt.finished.finally(() => {
+        if (id === __vtId) { __cancelVt(); delete root.dataset.themeTransition; }
+      });
+    };
+    $("theme-btn").onclick = () => { const next = theme === "dark" ? "light" : "dark"; toggleThemeVT($("theme-btn"), next === "light", () => { theme = next; localStorage.setItem("solleam-theme", theme); applyTheme(); }); };
     $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
     applyTheme(); applyLang();
   </script>
