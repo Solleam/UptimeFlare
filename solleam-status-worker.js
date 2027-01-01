@@ -156,13 +156,13 @@ function renderHtml(state) {
 
     <div class="list" id="list"></div>
   </div>
-  <footer>Powered by <a href="https://solleam.com">Solleam</a> · Checked every 5 min on Cloudflare Edge</footer>
+  <footer><span id="footer-prefix">由 </span><a href="https://solleam.com">Solleam</a><span id="footer-suffix"> 制作 · 每 5 分钟自动检测</span></footer>
 
   <script>
     const DATA = ${payload};
     const I18N = {
-      zh: { allUp: "全部公开服务运行正常", degraded: "部分服务存在异常", up: "正常", down: "异常", updated: "最近检测：" },
-      en: { allUp: "All Public Systems Operational", degraded: "Some Systems Degraded", up: "Operational", down: "Down", updated: "Last checked: " }
+      zh: { allUp: "全部公开服务运行正常", degraded: "部分服务存在异常", up: "正常", down: "异常", updated: "最近检测：", footerPrefix: "由 ", footerSuffix: " 制作 · 每 5 分钟自动检测" },
+      en: { allUp: "All Public Systems Operational", degraded: "Some Systems Degraded", up: "Operational", down: "Down", updated: "Last checked: ", footerPrefix: "Made by ", footerSuffix: " · Checked every 5 min" }
     };
     let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
     let theme = localStorage.getItem("solleam-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -203,6 +203,8 @@ function renderHtml(state) {
       $("banner").className = "banner " + (anyDown ? "degraded" : "all-up");
       $("banner-text").textContent = anyDown ? I18N[lang].degraded : I18N[lang].allUp;
       $("updated").textContent = I18N[lang].updated + (DATA.state.updatedAt ? new Date(DATA.state.updatedAt).toLocaleString() : "-");
+      $("footer-prefix").textContent = I18N[lang].footerPrefix;
+      $("footer-suffix").textContent = I18N[lang].footerSuffix;
     }
 
     const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").textContent = theme === "dark" ? "☀" : "☾"; };
