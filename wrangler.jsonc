@@ -12,5 +12,11 @@
   },
   "kv_namespaces": [
     { "binding": "STATUS_KV", "id": "083f4de08010451298025fb481f346c0" }
-  ]
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
 }

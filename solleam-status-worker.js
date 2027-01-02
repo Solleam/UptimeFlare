@@ -17,26 +17,37 @@ const MONITORS = [
 ];
 
 const KV_KEY = "solleam_status_v1";
-const MAX_HISTORY = 48;
+const MAX_HISTORY = 288; // 288 × 5 min = 24 hours
+let inflightCheck = null;
 
 async function checkOne(m) {
   const start = Date.now();
+  const controller = new AbortController();
+  const t = setTimeout(() => controller.abort(), 8000);
   try {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 8000);
     const resp = await fetch(m.url, {
       method: "GET",
       redirect: "follow",
       signal: controller.signal,
       headers: { "User-Agent": "Solleam-Status-Monitor/1.0" },
     });
-    clearTimeout(t);
     const latency = Date.now() - start;
     const up = resp.status >= 200 && resp.status < 400;
+    await resp.body?.cancel().catch(() => {});
     return { id: m.id, up, status: resp.status, latency, ts: Date.now() };
   } catch {
     return { id: m.id, up: false, status: 0, latency: Date.now() - start, ts: Date.now() };
+  } finally {
+    clearTimeout(t);
   }
+}
+
+async function runChecksOnce(env) {
+  if (inflightCheck) return inflightCheck;
+  inflightCheck = runChecks(env).finally(() => {
+    inflightCheck = null;
+  });
+  return inflightCheck;
 }
 
 async function runChecks(env) {
@@ -68,12 +79,31 @@ function renderHtml(state) {
   <title>Status · Solleam</title>
   <meta name="description" content="Real-time uptime and edge latency status for Solleam public services." />
   <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("solleam-theme");
+        if (t !== "dark" && t !== "light") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       --bg: #fdfdfd; --surface: #ffffff; --surface-2: #f4f5f7;
       --fg: #1f2328; --muted: #656d76; --border: #e5e7eb;
       --accent: #006cac; --up: #16a34a; --up-soft: rgba(22,163,74,.12);
       --down: #dc2626; --down-soft: rgba(220,38,38,.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #161b26; --surface: #1e2536; --surface-2: #252e44;
+        --fg: #eaedf3; --muted: #9aa5b8; --border: #2e3852;
+        --accent: #ff7b1c; --up: #22c55e; --up-soft: rgba(34,197,94,.16);
+        --down: #f87171; --down-soft: rgba(248,113,113,.16);
+      }
     }
     [data-theme="dark"] {
       --bg: #161b26; --surface: #1e2536; --surface-2: #252e44;
@@ -128,10 +158,15 @@ function renderHtml(state) {
     .badge { padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11px; }
     .badge.up { background: var(--up-soft); color: var(--up); }
     .badge.down { background: var(--down-soft); color: var(--down); }
-    .bars { display: grid; grid-template-columns: repeat(48, 1fr); gap: 3px; height: 26px; }
-    .bar { border-radius: 3px; background: var(--surface-2); }
+    .bars { display: grid; grid-template-columns: repeat(288, 1fr); gap: 1px; height: 26px; }
+    .bar { border-radius: 1px; background: var(--surface-2); }
     .bar.up { background: var(--up); opacity: .85; }
     .bar.down { background: var(--down); }
+    @media (max-width: 640px) {
+      .bars { grid-template-columns: repeat(48, 1fr); gap: 2px; }
+      .bars .bar:nth-child(-n+240) { display: none; }
+      .bar { border-radius: 2px; }
+    }
     footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
     footer a { color: var(--accent); text-decoration: none; }
   
@@ -180,30 +215,33 @@ function renderHtml(state) {
 
     <div class="list" id="list"></div>
   </div>
-  <footer><span id="footer-prefix">由 </span><a href="https://solleam.com">Solleam</a><span id="footer-suffix"> 制作 · 每 5 分钟自动检测</span></footer>
+  <footer><span id="footer-prefix">由 </span><a href="https://solleam.com">Solleam</a><span id="footer-suffix"> 制作 · 过去 24 小时 · 每 5 分钟自动检测</span></footer>
 
   <script>
     const DATA = ${payload};
+    const MAX_BARS = ${MAX_HISTORY};
+    const safeGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+    const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
     const I18N = {
-      zh: { allUp: "全部公开服务运行正常", degraded: "部分服务存在异常", up: "正常", down: "异常", updated: "最近检测：", footerPrefix: "由 ", footerSuffix: " 制作 · 每 5 分钟自动检测" },
-      en: { allUp: "All Public Systems Operational", degraded: "Some Systems Degraded", up: "Operational", down: "Down", updated: "Last checked: ", footerPrefix: "Made by ", footerSuffix: " · Checked every 5 min" }
+      zh: { allUp: "全部公开服务运行正常", degraded: "部分服务存在异常", up: "正常", down: "异常", updated: "最近检测：", footerPrefix: "由 ", footerSuffix: " 制作 · 过去 24 小时 · 每 5 分钟自动检测" },
+      en: { allUp: "All Public Systems Operational", degraded: "Some Systems Degraded", up: "Operational", down: "Down", updated: "Last checked: ", footerPrefix: "Made by ", footerSuffix: " · 24h history · Checked every 5 min" }
     };
-    let lang = localStorage.getItem("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
-    let theme = localStorage.getItem("solleam-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    let lang = safeGet("solleam-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
+    let theme = safeGet("solleam-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const $ = id => document.getElementById(id);
 
     function render() {
       const hist = DATA.state.history || {};
       let anyDown = false;
       const html = DATA.monitors.map(m => {
-        const items = hist[m.id] || [];
+        const items = (hist[m.id] || []).slice(-MAX_BARS);
         const last = items[items.length - 1];
         const isUp = last ? last.u === 1 : true;
         if (!isUp) anyDown = true;
         const upCount = items.filter(x => x.u === 1).length;
         const pct = items.length ? ((upCount / items.length) * 100).toFixed(1) + "%" : "100%";
         const latency = last ? last.l + "ms" : "-";
-        const pad = Math.max(0, 48 - items.length);
+        const pad = Math.max(0, MAX_BARS - items.length);
         const bars = Array(pad).fill('<span class="bar"></span>').concat(
           items.map(x => '<span class="bar ' + (x.u ? 'up' : 'down') + '" title="' + new Date(x.t).toLocaleTimeString() + ' · ' + x.l + 'ms (HTTP ' + x.s + ')"></span>')
         ).join("");
@@ -232,7 +270,7 @@ function renderHtml(state) {
     }
 
     const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").setAttribute("data-resolved", theme === "dark" ? "dark" : "light"); $("theme-btn").setAttribute("aria-label", theme === "dark" ? "light" : "dark"); };
-    const applyLang = () => { $("lang-btn").textContent = lang === "zh" ? "EN" : "中"; render(); };
+    const applyLang = () => { document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; $("lang-btn").textContent = lang === "zh" ? "EN" : "中"; render(); };
     
     let __vtId = 0, __vtAnim = null;
     const __cancelVt = () => { if (__vtAnim) { __vtAnim.cancel(); __vtAnim = null; } };
@@ -260,8 +298,8 @@ function renderHtml(state) {
         if (id === __vtId) { __cancelVt(); delete root.dataset.themeTransition; }
       });
     };
-    $("theme-btn").onclick = () => { const next = theme === "dark" ? "light" : "dark"; toggleThemeVT($("theme-btn"), next === "light", () => { theme = next; localStorage.setItem("solleam-theme", theme); applyTheme(); }); };
-    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("solleam-lang", lang); applyLang(); };
+    $("theme-btn").onclick = () => { const next = theme === "dark" ? "light" : "dark"; toggleThemeVT($("theme-btn"), next === "light", () => { theme = next; safeSet("solleam-theme", theme); applyTheme(); }); };
+    $("lang-btn").onclick = () => { lang = lang === "zh" ? "en" : "zh"; safeSet("solleam-lang", lang); applyLang(); };
     applyTheme(); applyLang();
   </script>
 </body>
@@ -270,13 +308,22 @@ function renderHtml(state) {
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runChecks(env));
+    ctx.waitUntil(runChecksOnce(env));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/favicon.ico") {
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname !== "/" && url.pathname !== "/index.html" && url.pathname !== "/api/status") {
+      return new Response("Not Found", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    }
     let state = await env.STATUS_KV.get(KV_KEY, "json");
     if (!state || !state.updatedAt) {
-      state = await runChecks(env);
+      state = await runChecksOnce(env);
     }
     if (url.pathname === "/api/status") {
       return new Response(JSON.stringify({ monitors: MONITORS, state }, null, 2), {
