@@ -135,7 +135,13 @@ function renderHtml(state) {
     footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px; }
     footer a { color: var(--accent); text-decoration: none; }
   
-    #lang-btn { font-weight: 600; }
+    #lang-btn { display: inline-flex; align-items: center; justify-content: center; height: 32px; line-height: 1; font-weight: 600; }
+    #theme-btn { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 32px; height: 32px; padding: 0; line-height: 1; }
+    #theme-btn svg { position: absolute; width: 16px; height: 16px; transition: transform .2s ease, opacity .2s ease; }
+    #theme-btn .icon-moon { opacity: 1; transform: scale(1) rotate(0deg); }
+    #theme-btn .icon-sun { opacity: 0; transform: scale(0) rotate(90deg); }
+    #theme-btn[data-resolved="dark"] .icon-moon { opacity: 0; transform: scale(0) rotate(-90deg); }
+    #theme-btn[data-resolved="dark"] .icon-sun { opacity: 1; transform: scale(1) rotate(0deg); }
     @media (prefers-reduced-motion: no-preference) {
       html[data-theme-transition] *,
       html[data-theme-transition] *::before,
@@ -163,7 +169,7 @@ function renderHtml(state) {
       </div>
       <div class="hdr-right">
         <button class="pill-btn" id="lang-btn" type="button">EN</button>
-        <button class="pill-btn" id="theme-btn" type="button">◐</button>
+        <button class="pill-btn" id="theme-btn" type="button" aria-label="Toggle theme"><svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg><svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656z"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/></svg></button>
       </div>
     </header>
 
@@ -225,7 +231,7 @@ function renderHtml(state) {
       $("footer-suffix").textContent = I18N[lang].footerSuffix;
     }
 
-    const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").textContent = theme === "dark" ? "☀" : "☾"; };
+    const applyTheme = () => { document.documentElement.dataset.theme = theme; $("theme-btn").setAttribute("data-resolved", theme === "dark" ? "dark" : "light"); $("theme-btn").setAttribute("aria-label", theme === "dark" ? "light" : "dark"); };
     const applyLang = () => { $("lang-btn").textContent = lang === "zh" ? "EN" : "中"; render(); };
     
     let __vtId = 0, __vtAnim = null;
